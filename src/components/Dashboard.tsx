@@ -1,5 +1,4 @@
 import { Card } from "./ui/card";
-import { Progress } from "./ui/progress";
 import { Button } from "./ui/button";
 import { 
   Wallet, 
@@ -11,25 +10,42 @@ import {
   AlertCircle
 } from "lucide-react";
 
-interface DashboardProps {
-  onAddExpense: () => void;
+interface MonthlyData {
+    monthlyIncome: number;
+    totalExpenses: number;
+    totalSavings: number;
+    balance: number;
+    spendingPercentage: number;
+    categoryData: { name: string; value: number; color: string }[];
+    totalGoalTarget: number;
+    totalGoalCurrent: number;
 }
 
-export function Dashboard({ onAddExpense }: DashboardProps) {
-  const income = 25000;
-  const expenses = 18500;
-  const balance = income - expenses;
-  const budgetHealth = Math.round(((balance / income) * 100));
-  const savingsGoal = 10000;
-  const currentSavings = 6500;
-  const savingsProgress = (currentSavings / savingsGoal) * 100;
-  const spendingPercentage = (expenses / income) * 100;
+interface DashboardProps {
+  onAddExpense: () => void;
+  data: MonthlyData;
+}
 
+export function Dashboard({ onAddExpense, data }: DashboardProps) {
+  
+  const { 
+    monthlyIncome: income, 
+    totalExpenses: expenses, 
+    balance, 
+    spendingPercentage, 
+    totalGoalTarget: savingsGoal, 
+    totalGoalCurrent: currentSavings 
+  } = data;
+  
+  const budgetHealth = Math.round((balance / income) * 100);
+  const savingsProgress = (currentSavings / savingsGoal) * 100;
+  
   const tips = [
     "Track every expense, no matter how small! 📝",
     "Set aside 20% of your income for savings 🎯",
     "Cook at home to save up to ₹5000/month 🍳",
     "Use student discounts whenever possible 🎓",
+    "Review your subscriptions and cancel any you don't use ✂️",
   ];
 
   const randomTip = tips[Math.floor(Math.random() * tips.length)];
@@ -42,6 +58,9 @@ export function Dashboard({ onAddExpense }: DashboardProps) {
           <h1 className="text-3xl mb-1">Welcome back! 👋</h1>
           <p className="text-muted-foreground">Here's your financial overview</p>
         </div>
+        <span className="hidden md:block text-sm text-muted-foreground">
+            User ID: {typeof window !== 'undefined' && (window as any).auth?.currentUser?.uid || 'Guest'}
+        </span>
       </div>
 
       {/* Motivational Banner */}
@@ -53,12 +72,12 @@ export function Dashboard({ onAddExpense }: DashboardProps) {
       </Card>
 
       {/* Alert Banner */}
-      {spendingPercentage > 75 && (
-        <Card className="bg-secondary/10 border border-secondary/30 rounded-[20px] p-4 flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-secondary flex-shrink-0 mt-0.5" />
+      {expenses > income && (
+        <Card className="bg-red-500/10 border border-red-500/30 rounded-[20px] p-4 flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-secondary">
-              You've spent {spendingPercentage.toFixed(0)}% of your monthly income. Consider reducing expenses.
+            <p className="text-red-500">
+              You've overspent your monthly income! Your expenses (₹{expenses.toLocaleString()}) exceed your income (₹{income.toLocaleString()}).
             </p>
           </div>
         </Card>
@@ -94,7 +113,9 @@ export function Dashboard({ onAddExpense }: DashboardProps) {
             </div>
           </div>
           <p className="text-muted-foreground text-sm mb-1">Balance Left</p>
-          <h2 className="text-2xl">₹{balance.toLocaleString()}</h2>
+          <h2 className={`text-2xl ${balance < 0 ? 'text-red-500' : 'text-primary'}`}>
+              ₹{Math.abs(balance).toLocaleString()} {balance < 0 ? '(Overspent)' : ''}
+          </h2>
         </Card>
       </div>
 
@@ -131,7 +152,7 @@ export function Dashboard({ onAddExpense }: DashboardProps) {
                   strokeWidth="12"
                   fill="none"
                   strokeDasharray={`${2 * Math.PI * 70}`}
-                  strokeDashoffset={`${2 * Math.PI * 70 * (1 - budgetHealth / 100)}`}
+                  strokeDashoffset={`${2 * Math.PI * 70 * (1 - Math.max(0, budgetHealth) / 100)}`}
                   className={
                     budgetHealth >= 70 ? 'text-green-500' :
                     budgetHealth >= 40 ? 'text-yellow-500' :
@@ -141,7 +162,7 @@ export function Dashboard({ onAddExpense }: DashboardProps) {
                 />
               </svg>
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-4xl">{budgetHealth}</span>
+                <span className="text-4xl">{Math.max(0, budgetHealth)}</span>
               </div>
             </div>
           </div>
@@ -174,20 +195,26 @@ export function Dashboard({ onAddExpense }: DashboardProps) {
                   strokeWidth="12"
                   fill="none"
                   strokeDasharray={`${2 * Math.PI * 70}`}
-                  strokeDashoffset={`${2 * Math.PI * 70 * (1 - savingsProgress / 100)}`}
+                  strokeDashoffset={`${2 * Math.PI * 70 * (1 - Math.min(100, savingsProgress) / 100)}`}
                   className="text-primary"
                   strokeLinecap="round"
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-4xl">{Math.round(savingsProgress)}%</span>
+                <span className="text-4xl">{Math.round(Math.min(100, savingsProgress))} %</span>
                 <span className="text-xs text-muted-foreground mt-1">Complete</span>
               </div>
             </div>
           </div>
-          <p className="text-center text-sm text-muted-foreground">
-            ₹{(savingsGoal - currentSavings).toLocaleString()} more to reach your goal! 🎯
-          </p>
+          {savingsGoal > 0 ? (
+              <p className="text-center text-sm text-muted-foreground">
+                  ₹{Math.max(0, savingsGoal - currentSavings).toLocaleString()} more to reach your goal! 🎯
+              </p>
+          ) : (
+              <p className="text-center text-sm text-muted-foreground">
+                  Set a goal to start tracking your savings progress!
+              </p>
+          )}
         </Card>
       </div>
 

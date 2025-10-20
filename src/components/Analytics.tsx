@@ -2,57 +2,80 @@ import { Card } from "./ui/card";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from "recharts";
 import { TrendingUp, Award, AlertTriangle } from "lucide-react";
 
-export function Analytics() {
-  const categoryData = [
-    { name: "Food", value: 6500, color: "#95bedf" },
-    { name: "Transport", value: 3000, color: "#a46b8d" },
-    { name: "Education", value: 4000, color: "#6fa8d4" },
-    { name: "Entertainment", value: 2500, color: "#b88aa1" },
-    { name: "Shopping", value: 2000, color: "#8b2725" },
-    { name: "Other", value: 500, color: "#7a9ebf" },
-  ];
+interface CategoryData {
+  name: string;
+  value: number;
+  color: string; // The color is now defined by the parent component (App.tsx)
+}
 
-  const monthlyData = [
-    { month: "Jul", spending: 15000, saving: 8000 },
-    { month: "Aug", spending: 17000, saving: 7000 },
-    { month: "Sep", spending: 16500, saving: 7500 },
-    { month: "Oct", spending: 18500, saving: 6500 },
-  ];
+interface AnalyticsProps {
+    categoryData: CategoryData[];
+    totalExpenses: number;
+    totalIncome: number;
+}
 
+// Mock historical data (cannot be truly dynamic without more data)
+const monthlyData = [
+  { month: "Jul", spending: 15000, saving: 8000 },
+  { month: "Aug", spending: 17000, saving: 7000 },
+  { month: "Sep", spending: 16500, saving: 7500 },
+];
+
+export function Analytics({ categoryData, totalExpenses, totalIncome }: AnalyticsProps) {
+  
+  const currentMonthSpending = totalExpenses;
+  const currentMonthSaving = totalIncome - totalExpenses;
+  
+  // Add current month data to mock for chart display
+  const today = new Date();
+  const currentMonthName = today.toLocaleDateString('en-US', { month: 'short' });
+  const chartData = [
+    ...monthlyData,
+    { month: currentMonthName, spending: currentMonthSpending, saving: currentMonthSaving },
+  ];
+  
+  const totalSpending = categoryData.reduce((sum, item) => sum + item.value, 0);
+  const budgetHealth = Math.round(((totalIncome - totalExpenses) / totalIncome) * 100);
+  
+  const topCategory = categoryData.length > 0 
+    ? categoryData.reduce((prev, current) => (prev.value > current.value ? prev : current))
+    : null;
+    
+  const lastMonthSpending = monthlyData[monthlyData.length - 1]?.spending || 0;
+  const spendingChange = currentMonthSpending - lastMonthSpending;
+  
   const insights = [
     {
       title: "Top Spending Category",
-      value: "Food & Dining",
-      detail: "₹6,500 this month",
+      value: topCategory ? topCategory.name : 'N/A',
+      detail: topCategory ? `₹${topCategory.value.toLocaleString()} this month` : 'No expenses yet',
       icon: "🍔",
       color: "primary",
     },
     {
-      title: "Savings Improvement",
-      value: "+25%",
-      detail: "Better than last month",
-      icon: "🎉",
-      color: "green",
+      title: "Spending Trend",
+      value: spendingChange > 0 ? `+₹${spendingChange.toLocaleString()}` : `-₹${Math.abs(spendingChange).toLocaleString()}`,
+      detail: spendingChange > 0 ? "Higher than last month" : "Lower than last month",
+      icon: spendingChange > 0 ? "📈" : "📉",
+      color: spendingChange < 0 ? 'green' : spendingChange > 0 ? 'secondary' : 'primary',
     },
     {
-      title: "Budget Alert",
-      value: "Transport",
-      detail: "50% over budget",
-      icon: "⚠️",
-      color: "secondary",
+      title: "Budget Health",
+      value: `${Math.max(0, budgetHealth)}%`,
+      detail: budgetHealth >= 70 ? "Excellent standing" : budgetHealth >= 40 ? "Needs attention" : "Warning: Overspent",
+      icon: budgetHealth >= 70 ? "✅" : "⚠️",
+      color: budgetHealth >= 70 ? 'green' : budgetHealth >= 40 ? 'primary' : 'secondary',
     },
   ];
 
-  const budgetHealth = 74;
-
-  const totalSpending = categoryData.reduce((sum, item) => sum + item.value, 0);
+  const categoryColors = ['#95bedf', '#a46b8d', '#6fa8d4', '#b88aa1', '#8b2725', '#7a9ebf'];
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto pb-24 md:pb-6">
       {/* Header */}
       <div>
         <h1 className="text-3xl mb-1">Analytics & Insights 📊</h1>
-        <p className="text-muted-foreground">Understand your spending patterns</p>
+        <p className="text-muted-foreground">Understand your spending patterns for {currentMonthName}</p>
       </div>
 
       {/* Insight Cards */}
@@ -64,7 +87,7 @@ export function Analytics() {
               insight.color === 'green'
                 ? 'bg-green-500/5 border-green-500/30'
                 : insight.color === 'secondary'
-                ? 'bg-secondary/5 border-secondary/30'
+                ? 'bg-red-500/5 border-red-500/30'
                 : 'bg-card border-border'
             }`}
           >
@@ -82,34 +105,38 @@ export function Analytics() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Pie Chart */}
         <Card className="bg-card border border-border rounded-[20px] p-6">
-          <h3 className="mb-6">Category-wise Spending</h3>
+          <h3 className="mb-6">Category-wise Spending (Total: ₹{totalSpending.toLocaleString()})</h3>
           <div className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={categoryData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                  outerRadius={80}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {categoryData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#0a1117',
-                    border: '1px solid rgba(149, 190, 223, 0.15)',
-                    borderRadius: '12px',
-                    color: '#e7f0f8',
-                  }}
-                  formatter={(value: number) => `₹${value.toLocaleString()}`}
-                />
-              </PieChart>
+              {totalSpending > 0 ? (
+                <PieChart>
+                  <Pie
+                    data={categoryData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {categoryData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={categoryColors[index % categoryColors.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#0a1117',
+                      border: '1px solid rgba(149, 190, 223, 0.15)',
+                      borderRadius: '12px',
+                      color: '#e7f0f8',
+                    }}
+                    formatter={(value: number) => `₹${value.toLocaleString()}`}
+                  />
+                </PieChart>
+              ) : (
+                  <div className="h-full flex items-center justify-center text-muted-foreground">No spending data for this month.</div>
+              )}
             </ResponsiveContainer>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
@@ -117,7 +144,7 @@ export function Analytics() {
               <div key={index} className="flex items-center gap-2 text-sm">
                 <div
                   className="w-3 h-3 rounded-full"
-                  style={{ backgroundColor: category.color }}
+                  style={{ backgroundColor: categoryColors[index % categoryColors.length] }}
                 />
                 <span className="text-muted-foreground">{category.name}</span>
                 <span className="ml-auto">₹{category.value.toLocaleString()}</span>
@@ -131,7 +158,7 @@ export function Analytics() {
           <h3 className="mb-6">Monthly Comparison</h3>
           <div className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyData}>
+              <BarChart data={chartData}>
                 <XAxis
                   dataKey="month"
                   stroke="#8a9bad"
@@ -161,7 +188,7 @@ export function Analytics() {
             </ResponsiveContainer>
           </div>
           <div className="mt-4 text-sm text-muted-foreground">
-            <p>💡 Your spending increased by ₹2,000 from last month</p>
+            <p>💡 Your spending {spendingChange > 0 ? `increased by ₹${spendingChange.toLocaleString()}` : `decreased by ₹${Math.abs(spendingChange).toLocaleString()}`} from last month</p>
           </div>
         </Card>
       </div>
@@ -210,7 +237,7 @@ export function Analytics() {
                 ? 'text-yellow-500'
                 : 'text-red-500'
             }`}>
-              {budgetHealth}
+              {Math.max(0, budgetHealth)}
             </div>
             <div className={`px-3 py-1 rounded-full text-sm mt-2 inline-block ${
               budgetHealth >= 70
@@ -244,7 +271,7 @@ export function Analytics() {
                     className="h-full rounded-full transition-all duration-500"
                     style={{
                       width: `${percentage}%`,
-                      backgroundColor: category.color,
+                      backgroundColor: categoryColors[index % categoryColors.length],
                     }}
                   />
                 </div>
