@@ -7,13 +7,13 @@ import { getAnalytics } from "firebase/analytics";
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyAYMGhevXnibj3Fobmh7N_H0QK8Xr5Wd4Q",
-  authDomain: "finmate-7aadc.firebaseapp.com",
-  projectId: "finmate-7aadc",
-  storageBucket: "finmate-7aadc.firebasestorage.app",
-  messagingSenderId: "159787162771",
-  appId: "1:159787162771:web:18f5c10f5b76cf0e25c166",
-  measurementId: "G-FNYT12JZJ9"
+  apiKey: "AIzaSyA5MZpSivujdTRhLAJqW7HoHlS4xspBNzs",
+  authDomain: "finmate-4436.firebaseapp.com",
+  projectId: "finmate-4436",
+  storageBucket: "finmate-4436.firebasestorage.app",
+  messagingSenderId: "868866933009",
+  appId: "1:868866933009:web:e69ffe971d603f4b534cb0",
+  measurementId: "G-ZL3CD1L76D"
 };
 
 // Initialize Firebase
